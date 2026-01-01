@@ -3,6 +3,7 @@
 #endif
 
 #include <windows.h>
+#include <d2d1.h>
 
 #define global_variable static
 
@@ -84,22 +85,58 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE prevInstance, PWSTR commandLin
     {
         GlobalRunning = true;
         ShowWindow(window, showCode);
+        ID2D1Factory *d2dFactory;
 
-
-
-        while(GlobalRunning)
+        if (SUCCEEDED(D2D1CreateFactory(
+                D2D1_FACTORY_TYPE_SINGLE_THREADED, &d2dFactory)))
         {
-            // Run the message loop.
-            MSG Message;
-            while (PeekMessage(&Message, 0, 0, 0, PM_REMOVE))
+
+            ID2D1HwndRenderTarget *renderTarget;
+            ID2D1SolidColorBrush *brush;
+
+            RECT rc;
+            GetClientRect(window, &rc);
+
+            D2D1_SIZE_U size = D2D1::SizeU(rc.right, rc.bottom);
+
+            if (SUCCEEDED(d2dFactory->CreateHwndRenderTarget(
+                    D2D1::RenderTargetProperties(),
+                    D2D1::HwndRenderTargetProperties(window, size),
+                    &renderTarget)))
             {
-                if (Message.message == WM_QUIT)
+                const D2D1_COLOR_F color = D2D1::ColorF(1.0f, 1.0f, 0);
+                if(SUCCEEDED(renderTarget->CreateSolidColorBrush(color, &brush)))
                 {
-                    GlobalRunning = false;
+                    while (GlobalRunning)
+                    {
+                        // Process windows messages.
+                        MSG Message;
+                        while (PeekMessage(&Message, 0, 0, 0, PM_REMOVE))
+                        {
+                            if (Message.message == WM_QUIT)
+                            {
+                                GlobalRunning = false;
+                            }
+
+                            TranslateMessage(&Message);
+                            DispatchMessage(&Message);
+                        }
+
+                        PAINTSTRUCT ps;
+                        BeginPaint(window, &ps);
+
+                        renderTarget->BeginDraw();
+
+                        renderTarget->Clear(D2D1::ColorF(D2D1::ColorF::SkyBlue));
+                        D2D1_ELLIPSE ellipse;
+
+                        renderTarget->FillEllipse(ellipse, brush);
+
+                        renderTarget->EndDraw();
+                        EndPaint(window, &ps);
+                    }
                 }
 
-                TranslateMessage(&Message);
-                DispatchMessage(&Message);
             }
         }
     }
