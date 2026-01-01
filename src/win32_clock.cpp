@@ -8,8 +8,35 @@
 #define global_variable static
 
 global_variable bool GlobalRunning;
+global_variable ID2D1HwndRenderTarget *GlobalRenderTarget;
+global_variable ID2D1Factory *GlobalD2dFactory;
+global_variable ID2D1SolidColorBrush *GlobalBrush;
 
-LRESULT CALLBACK Win32MainWindowCallback(HWND instance, UINT message, WPARAM wParam, LPARAM lParam)
+
+void Render(HWND window)
+{
+    PAINTSTRUCT ps;
+    BeginPaint(window, &ps);
+
+    GlobalRenderTarget->BeginDraw();
+
+    GlobalRenderTarget->Clear(D2D1::ColorF(D2D1::ColorF::SkyBlue));
+    D2D1_ELLIPSE ellipse;
+
+    D2D1_SIZE_F size = GlobalRenderTarget->GetSize();
+    float x = size.width / 2;
+    float y = size.height / 2;
+    float radius = min(x, y);
+    ellipse = D2D1::Ellipse(D2D1::Point2F(x, y), radius, radius);
+
+    GlobalRenderTarget->FillEllipse(ellipse, GlobalBrush);
+
+    GlobalRenderTarget->EndDraw();
+    EndPaint(window, &ps);
+}
+
+
+LRESULT CALLBACK Win32MainWindowCallback(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
 {
     LRESULT result = 0;
 
@@ -25,21 +52,23 @@ LRESULT CALLBACK Win32MainWindowCallback(HWND instance, UINT message, WPARAM wPa
         GlobalRunning = false;
     }
     break;
-    case WM_PAINT:
+    case WM_SIZE:
     {
-        PAINTSTRUCT ps;
-        HDC hdc = BeginPaint(instance, &ps);
+        if (GlobalRenderTarget)
+        {
+            RECT rc;
+            GetClientRect(window, &rc);
 
-        // All painting occurs here, between BeginPaint and EndPaint.
+            D2D1_SIZE_U size = D2D1::SizeU(rc.right, rc.bottom);
 
-        FillRect(hdc, &ps.rcPaint, (HBRUSH)(COLOR_WINDOW + 1));
-
-        EndPaint(instance, &ps);
+            GlobalRenderTarget->Resize(size);
+            Render(window);
+        }
     }
     break;
     default:
     {
-        result = DefWindowProc(instance, message, wParam, lParam);
+        result = DefWindowProc(window, message, wParam, lParam);
     }
     break;
     }
@@ -85,27 +114,22 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE prevInstance, PWSTR commandLin
     {
         GlobalRunning = true;
         ShowWindow(window, showCode);
-        ID2D1Factory *d2dFactory;
 
         if (SUCCEEDED(D2D1CreateFactory(
-                D2D1_FACTORY_TYPE_SINGLE_THREADED, &d2dFactory)))
+                D2D1_FACTORY_TYPE_SINGLE_THREADED, &GlobalD2dFactory)))
         {
-
-            ID2D1HwndRenderTarget *renderTarget;
-            ID2D1SolidColorBrush *brush;
-
             RECT rc;
             GetClientRect(window, &rc);
 
             D2D1_SIZE_U size = D2D1::SizeU(rc.right, rc.bottom);
 
-            if (SUCCEEDED(d2dFactory->CreateHwndRenderTarget(
+            if (SUCCEEDED(GlobalD2dFactory->CreateHwndRenderTarget(
                     D2D1::RenderTargetProperties(),
                     D2D1::HwndRenderTargetProperties(window, size),
-                    &renderTarget)))
+                    &GlobalRenderTarget)))
             {
                 const D2D1_COLOR_F color = D2D1::ColorF(1.0f, 1.0f, 0);
-                if(SUCCEEDED(renderTarget->CreateSolidColorBrush(color, &brush)))
+                if(SUCCEEDED(GlobalRenderTarget->CreateSolidColorBrush(color, &GlobalBrush)))
                 {
                     while (GlobalRunning)
                     {
@@ -122,18 +146,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE prevInstance, PWSTR commandLin
                             DispatchMessage(&Message);
                         }
 
-                        PAINTSTRUCT ps;
-                        BeginPaint(window, &ps);
-
-                        renderTarget->BeginDraw();
-
-                        renderTarget->Clear(D2D1::ColorF(D2D1::ColorF::SkyBlue));
-                        D2D1_ELLIPSE ellipse;
-
-                        renderTarget->FillEllipse(ellipse, brush);
-
-                        renderTarget->EndDraw();
-                        EndPaint(window, &ps);
+                        Render(window);
                     }
                 }
 
