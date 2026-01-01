@@ -56,13 +56,74 @@ LRESULT CALLBACK Win32MainWindowCallback(HWND window, UINT message, WPARAM wPara
     {
         if (GlobalRenderTarget)
         {
-            RECT rc;
-            GetClientRect(window, &rc);
-
-            D2D1_SIZE_U size = D2D1::SizeU(rc.right, rc.bottom);
+            RECT rect;
+            GetClientRect(window, &rect);
+            D2D1_SIZE_U size = D2D1::SizeU(rect.right, rect.bottom);
 
             GlobalRenderTarget->Resize(size);
             Render(window);
+        }
+    }
+    break;
+    case WM_SIZING:
+    {
+        if (GlobalRenderTarget)
+        {
+            RECT *rect = (RECT *)lParam;
+
+            // Get non-client area overhead. Basically we create a window that
+            // doesn't have a client, so the width and height is equal to the
+            // border and toolbar of the window.
+            RECT nonRect = {0, 0, 0, 0};
+            DWORD style = GetWindowLong(window, GWL_STYLE);
+            DWORD exStyle = GetWindowLong(window, GWL_EXSTYLE);
+            AdjustWindowRectEx(&nonRect, style, FALSE, exStyle);
+
+            int noClientWidth = nonRect.right - nonRect.left;  // border width total
+            int noClientHeight = nonRect.bottom - nonRect.top; // title bar + borders
+
+            // Current window size -> client size
+            int windowWidth = rect->right - rect->left;
+            int windowHeight = rect->bottom - rect->top;
+            int clientWidth = windowWidth - noClientWidth;
+            int clientHeight = windowHeight - noClientHeight;
+
+            // Adjust based on drag edge
+            switch (wParam)
+            {
+            case WMSZ_LEFT:
+            case WMSZ_RIGHT:
+            {
+                clientHeight = clientWidth;
+                rect->bottom = rect->top + clientHeight + noClientHeight;
+            }
+            break;
+            case WMSZ_TOP:
+            case WMSZ_BOTTOM:
+            {
+
+                // Height changed, adjust width
+                clientWidth = clientHeight;
+                rect->right = rect->left + clientWidth + noClientWidth;
+            }
+            break;
+            case WMSZ_TOPLEFT:
+            case WMSZ_TOPRIGHT:
+            {
+                clientHeight = clientWidth;
+                rect->top = rect->bottom - clientHeight - noClientHeight;
+            }
+            break;
+            case WMSZ_BOTTOMLEFT:
+            case WMSZ_BOTTOMRIGHT:
+            {
+                clientHeight = clientWidth;
+                rect->bottom = rect->top + clientHeight + noClientHeight;
+            }
+            break;
+            }
+
+            result = TRUE;
         }
     }
     break;
@@ -92,8 +153,13 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE prevInstance, PWSTR commandLin
 
     // Create the window.
 
-    int windowWidth = 250;
-    int windowHeight = 250;
+    RECT initialClientRect = {CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT + 250, CW_USEDEFAULT + 250};
+    DWORD style = WS_OVERLAPPEDWINDOW;
+    DWORD exStyle = 0;
+    AdjustWindowRectEx(&initialClientRect, style, FALSE, exStyle);
+
+    int windowWidth = initialClientRect.right - initialClientRect.left;
+    int windowHeight = initialClientRect.bottom - initialClientRect.top;
 
     HWND window = CreateWindowEx(
         0,                    // Optional window styles.
