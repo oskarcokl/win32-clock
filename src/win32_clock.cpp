@@ -11,6 +11,8 @@ global_variable bool GlobalRunning;
 global_variable ID2D1HwndRenderTarget *GlobalRenderTarget;
 global_variable ID2D1Factory *GlobalD2dFactory;
 global_variable ID2D1SolidColorBrush *GlobalBrush;
+global_variable ID2D1SolidColorBrush *GlobalLineBrush;
+global_variable ID2D1SolidColorBrush *GlobalSecondsBrush;
 
 
 void Render(HWND window)
@@ -20,16 +22,76 @@ void Render(HWND window)
 
     GlobalRenderTarget->BeginDraw();
 
-    GlobalRenderTarget->Clear(D2D1::ColorF(D2D1::ColorF::SkyBlue));
+    GlobalRenderTarget->Clear(D2D1::ColorF(D2D1::ColorF::Black));
     D2D1_ELLIPSE ellipse;
 
     D2D1_SIZE_F size = GlobalRenderTarget->GetSize();
     float x = size.width / 2;
     float y = size.height / 2;
     float radius = min(x, y);
-    ellipse = D2D1::Ellipse(D2D1::Point2F(x, y), radius, radius);
+    D2D1_POINT_2F centerPoint = D2D1::Point2F(x, y);
+    ellipse = D2D1::Ellipse(centerPoint, radius, radius);
 
     GlobalRenderTarget->FillEllipse(ellipse, GlobalBrush);
+
+    SYSTEMTIME time;
+    GetLocalTime(&time);
+
+
+
+    {
+        // Draw second hand
+        D2D_POINT_2F startPoint = {};
+        startPoint.x = centerPoint.x;
+        startPoint.y = centerPoint.y;
+
+        D2D_POINT_2F endPoint = {};
+        endPoint.x = centerPoint.x;
+        endPoint.y = centerPoint.y - (centerPoint.y * 0.9f);
+
+        FLOAT strokeWidth = 2.0f;
+
+        float minRotation = time.wMinute * 6;
+
+        GlobalRenderTarget->SetTransform(D2D1::Matrix3x2F::Rotation(minRotation, centerPoint));
+        GlobalRenderTarget->DrawLine(startPoint, endPoint, GlobalLineBrush, strokeWidth);
+    }
+
+    {
+        // Draw hour hand
+        D2D_POINT_2F startPoint = {};
+        startPoint.x = centerPoint.x;
+        startPoint.y = centerPoint.y;
+
+        D2D_POINT_2F endPoint = {};
+        endPoint.x = centerPoint.x;
+        endPoint.y = centerPoint.y - (centerPoint.y * 0.7f);
+
+        FLOAT strokeWidth = 5.0f;
+
+        float hourRotation = time.wHour * 30;
+
+        GlobalRenderTarget->SetTransform(D2D1::Matrix3x2F::Rotation(hourRotation, centerPoint));
+        GlobalRenderTarget->DrawLine(startPoint, endPoint, GlobalLineBrush, strokeWidth);
+    }
+
+    {
+        // Draw minute hand
+        D2D_POINT_2F startPoint = {};
+        startPoint.x = centerPoint.x;
+        startPoint.y = centerPoint.y;
+
+        D2D_POINT_2F endPoint = {};
+        endPoint.x = centerPoint.x;
+        endPoint.y = centerPoint.y - (centerPoint.y * 0.8f);
+
+        FLOAT strokeWidth = 1.0f;
+
+        float secondRotation = time.wSecond * 6;
+
+        GlobalRenderTarget->SetTransform(D2D1::Matrix3x2F::Rotation(secondRotation, centerPoint));
+        GlobalRenderTarget->DrawLine(startPoint, endPoint, GlobalSecondsBrush, strokeWidth);
+    }
 
     GlobalRenderTarget->EndDraw();
     EndPaint(window, &ps);
@@ -194,8 +256,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE prevInstance, PWSTR commandLin
                     D2D1::HwndRenderTargetProperties(window, size),
                     &GlobalRenderTarget)))
             {
-                const D2D1_COLOR_F color = D2D1::ColorF(1.0f, 1.0f, 0);
-                if(SUCCEEDED(GlobalRenderTarget->CreateSolidColorBrush(color, &GlobalBrush)))
+                if(SUCCEEDED(GlobalRenderTarget->CreateSolidColorBrush(D2D1::ColorF(D2D1::ColorF::White, 1.0f), &GlobalBrush)) &&
+                   SUCCEEDED(GlobalRenderTarget->CreateSolidColorBrush(D2D1::ColorF(D2D1::ColorF::Black, 1.0f), &GlobalLineBrush)) &&
+                   SUCCEEDED(GlobalRenderTarget->CreateSolidColorBrush(D2D1::ColorF(D2D1::ColorF::Red, 1.0f), &GlobalSecondsBrush)))
                 {
                     while (GlobalRunning)
                     {
