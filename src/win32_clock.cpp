@@ -40,7 +40,7 @@ void Render(HWND window)
 
 
     {
-        // Draw second hand
+        // Draw minute hand
         D2D_POINT_2F startPoint = {};
         startPoint.x = centerPoint.x;
         startPoint.y = centerPoint.y;
@@ -76,7 +76,7 @@ void Render(HWND window)
     }
 
     {
-        // Draw minute hand
+        // Draw seconds hand
         D2D_POINT_2F startPoint = {};
         startPoint.x = centerPoint.x;
         startPoint.y = centerPoint.y;
@@ -91,6 +91,29 @@ void Render(HWND window)
 
         GlobalRenderTarget->SetTransform(D2D1::Matrix3x2F::Rotation(secondRotation, centerPoint));
         GlobalRenderTarget->DrawLine(startPoint, endPoint, GlobalSecondsBrush, strokeWidth);
+    }
+
+    {
+        // Draw hour marks
+        D2D_POINT_2F startPoint = {};
+        startPoint.x = centerPoint.x;
+        startPoint.y = 0;
+
+        D2D_POINT_2F endPoint = {};
+        endPoint.x = centerPoint.x;
+        endPoint.y = centerPoint.y * 0.1;
+
+        FLOAT strokeWidth = 10.0f;
+
+        float rotation = 0.0f;
+
+        for (int i = 0; i < 12; i++)
+        {
+            rotation = 30 * i;
+            GlobalRenderTarget->SetTransform(D2D1::Matrix3x2F::Rotation(rotation, centerPoint));
+            GlobalRenderTarget->DrawLine(startPoint, endPoint, GlobalLineBrush, strokeWidth);
+        }
+
     }
 
     GlobalRenderTarget->EndDraw();
