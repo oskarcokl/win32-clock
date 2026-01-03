@@ -22,7 +22,7 @@ void Render(HWND window)
 
     GlobalRenderTarget->BeginDraw();
 
-    GlobalRenderTarget->Clear(D2D1::ColorF(D2D1::ColorF::Black));
+    GlobalRenderTarget->Clear(D2D1::ColorF(D2D1::ColorF::Blue));
     D2D1_ELLIPSE ellipse;
 
     D2D1_SIZE_F size = GlobalRenderTarget->GetSize();
@@ -279,9 +279,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE prevInstance, PWSTR commandLin
                     D2D1::HwndRenderTargetProperties(window, size),
                     &GlobalRenderTarget)))
             {
-                if(SUCCEEDED(GlobalRenderTarget->CreateSolidColorBrush(D2D1::ColorF(D2D1::ColorF::White, 1.0f), &GlobalBrush)) &&
-                   SUCCEEDED(GlobalRenderTarget->CreateSolidColorBrush(D2D1::ColorF(D2D1::ColorF::Black, 1.0f), &GlobalLineBrush)) &&
-                   SUCCEEDED(GlobalRenderTarget->CreateSolidColorBrush(D2D1::ColorF(D2D1::ColorF::Red, 1.0f), &GlobalSecondsBrush)))
+                if(SUCCEEDED(GlobalRenderTarget->CreateSolidColorBrush(D2D1::ColorF(D2D1::ColorF::Green, 1.0f), &GlobalBrush)) &&
+                   SUCCEEDED(GlobalRenderTarget->CreateSolidColorBrush(D2D1::ColorF(D2D1::ColorF::Orange, 1.0f), &GlobalLineBrush)) &&
+                   SUCCEEDED(GlobalRenderTarget->CreateSolidColorBrush(D2D1::ColorF(D2D1::ColorF::White, 1.0f), &GlobalSecondsBrush)))
                 {
                     while (GlobalRunning)
                     {
